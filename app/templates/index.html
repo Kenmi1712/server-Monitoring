@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Monitor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Responsive Header */
+        
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .header-title {
+            flex: 1;
+            text-align: center;
+            margin: 0;
+            color: var(--text-primary, #fff);
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        
+        .timestamp-container {
+            display: flex;
+            gap: 2.2rem;
+            align-items: center;
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        /* Responsive Dashboard Grid */
+        
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 22px;
+            padding: 36px 16px 24px 16px;
+            border-radius: 12px;
+            background: transparent;
+            max-width: 99vw;
+            margin: 0 auto;
+            min-height: 60vh;
+            box-sizing: border-box;
+        }
+        
+        .section {
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #5392ff;
+            border-radius: 8px;
+            background: transparent;
+            min-height: 320px;
+            height: 100%;
+            box-shadow: none;
+            justify-content: flex-start;
+        }
+        
+        .section-title {
+            font-size: 1.25rem;
+            color: #69b5ff;
+            font-weight: 600;
+            letter-spacing: 0.13em;
+            margin: 12px 0 0 0;
+            text-transform: capitalize;
+            padding-bottom: 6px;
+            text-align: center;
+            border-bottom: 1px solid #4d78c7;
+        }
+        
+        .gpu-title {
+            text-transform: none;
+            color: #7be0ff;
+            font-size: 1.1rem;
+            border-bottom: none;
+            margin-top: 18px;
+            margin-bottom: 4px;
+            text-align: center;
+        }
+        
+        .servers-grid {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            justify-content: flex-start;
+            width: 100%;
+        }
+        
+        .server-card {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            margin: 0;
+        }
+        /* Modal & Loading Responsive */
+        
+        .modal-content {
+            max-width: 95vw;
+        }
+        /* Responsive Breakpoints */
+        
+        @media (max-width: 1200px) {
+            .dashboard-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 800px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+            .header-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .timestamp-container {
+                position: static;
+                transform: none;
+                justify-content: center;
+                margin-top: 10px;
+            }
+            .header-title {
+                font-size: 1.5rem;
+            }
+            .section {
+                min-height: 220px;
+            }
+        }
+        
+        @media (max-width: 500px) {
+            .header-title {
+                font-size: 1.1rem;
+            }
+            .section-title {
+                font-size: 1rem;
+            }
+            .section {
+                min-height: 120px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1 class="header-title">VEDAS SERVER MONITORING</h1>
+            <div class="timestamp-container">
+                <div class="timestamp-info">
+                    <i class="fas fa-clock"></i>
+                    <span id="current-time">2025-06-19 16:56:20</span>
+                </div>
+                <div class="user-info">
+                    <i class="fas fa-user"></i>
+                    <span id="current-user">sac</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <div class="section section-data">
+            <div class="section-title">Data</div>
+            <div id="data-servers" class="servers-grid"></div>
+        </div>
+        <div class="section section-deployment">
+            <div class="section-title">Deployment</div>
+            <div id="deployment-servers" class="servers-grid"></div>
+        </div>
+        <div class="section section-stagging">
+            <div class="section-title">Stagging</div>
+            <div id="staging-servers" class="servers-grid"></div>
+            <div class="section-title">GPU's</div>
+            <div id="gpu-servers" class="servers-grid"></div>
+        </div>
+        <div class="section section-nginx">
+            <div class="section-title">Nginx</div>
+            <div id="nginx-servers" class="servers-grid"></div>
+            <div class="section-title">Development</div>
+            <div id="development-servers" class="servers-grid"></div>
+        </div>
+    </div>
+
+    <div id="server-details-modal" class="modal">
+        <div id="modal-content" class="modal-content"></div>
+    </div>
+
+    <div id="loading" class="loading-overlay">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
+</body>
+
+</html>
