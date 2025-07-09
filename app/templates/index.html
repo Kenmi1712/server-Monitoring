@@ -9,144 +9,189 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        /* Responsive Header */
+        /* Responsive Grid for servers */
+        
+        .servers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            justify-items: center;
+        }
+        /* Header layout */
+        
+        .header {
+            position: relative;
+            background: var(--header-bg);
+            color: var(--text-primary);
+        }
         
         .header-content {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            justify-content: center;
-            position: relative;
+            justify-content: space-between;
+            padding: 1rem;
         }
         
         .header-title {
-            flex: 1;
-            text-align: center;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
             margin: 0;
-            color: var(--text-primary, #fff);
-            font-size: 2rem;
-            font-weight: 700;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
+            font-size: 1.5rem;
+            white-space: nowrap;
         }
         
         .timestamp-container {
             display: flex;
-            gap: 2.2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
             align-items: center;
-            position: absolute;
-            right: 0;
-            top: 50%;
-            transform: translateY(-50%);
         }
-        /* Responsive Dashboard Grid */
+        /* DU Modal responsive width */
         
-        .dashboard-container {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 22px;
-            padding: 36px 16px 24px 16px;
-            border-radius: 12px;
-            background: transparent;
-            max-width: 99vw;
-            margin: 0 auto;
-            min-height: 60vh;
-            box-sizing: border-box;
+        .du-modal-content {
+            width: 90%;
+            max-width: 600px;
+        }
+        /* Loading overlay covers screen */
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top: 5px solid #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        /* Theme Toggle */
+        
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            margin-right: 1rem;
+        }
+        
+        .switch-label {
+            cursor: pointer;
+            width: 54px;
+            height: 28px;
+            background: #444c5e;
+            display: inline-block;
+            border-radius: 34px;
+            position: relative;
+            transition: background 0.3s;
+        }
+        
+        .switch-label .slider {
+            position: absolute;
+            top: 3px;
+            left: 4px;
+            width: 22px;
+            height: 22px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.20);
+            z-index: 2;
+        }
+        
+        .switch-label .sun,
+        .switch-label .moon {
+            position: absolute;
+            top: 4px;
+            font-size: 18px;
+            z-index: 3;
+        }
+        
+        .switch-label .sun {
+            left: 8px;
+            color: #f7d002;
+        }
+        
+        .switch-label .moon {
+            right: 8px;
+            color: #768fff;
+        }
+        
+        .theme-toggle input[type="checkbox"] {
+            display: none;
+        }
+        
+        .theme-toggle input[type="checkbox"]:checked+.switch-label {
+            background: #ffe082;
+        }
+        
+        .theme-toggle input[type="checkbox"]:checked+.switch-label .slider {
+            left: 28px;
+            background: #222f;
+        }
+        /* Dark/Light theme variables */
+        
+         :root {
+            --header-bg: #232733;
+            --body-bg: #191d23;
+            --text-primary: #fff;
+            --section-bg: #232733;
+        }
+        
+        body.light-mode {
+            --header-bg: #f6f7fa;
+            --body-bg: #fff;
+            --text-primary: #222;
+            --section-bg: #e3e8f0;
+        }
+        
+        body {
+            background: var(--body-bg);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
         }
         
         .section {
-            display: flex;
-            flex-direction: column;
-            border: 2px solid #5392ff;
+            background: var(--section-bg);
+            color: var(--text-primary);
+            margin: 1rem;
+            padding: 1rem;
             border-radius: 8px;
-            background: transparent;
-            min-height: 320px;
-            height: 100%;
-            box-shadow: none;
-            justify-content: flex-start;
+            transition: background 0.3s, color 0.3s;
         }
         
         .section-title {
             font-size: 1.25rem;
-            color: #69b5ff;
-            font-weight: 600;
-            letter-spacing: 0.13em;
-            margin: 12px 0 0 0;
-            text-transform: capitalize;
-            padding-bottom: 6px;
-            text-align: center;
-            border-bottom: 1px solid #4d78c7;
+            margin-bottom: 0.5rem;
         }
+        /* Responsive adjustments */
         
-        .gpu-title {
-            text-transform: none;
-            color: #7be0ff;
-            font-size: 1.1rem;
-            border-bottom: none;
-            margin-top: 18px;
-            margin-bottom: 4px;
-            text-align: center;
-        }
-        
-        .servers-grid {
-            flex: 1 1 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            justify-content: flex-start;
-            width: 100%;
-        }
-        
-        .server-card {
-            width: 100%;
-            min-width: 0;
-            box-sizing: border-box;
-            margin: 0;
-        }
-        /* Modal & Loading Responsive */
-        
-        .modal-content {
-            max-width: 95vw;
-        }
-        /* Responsive Breakpoints */
-        
-        @media (max-width: 1200px) {
-            .dashboard-container {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-        
-        @media (max-width: 800px) {
-            .dashboard-container {
-                grid-template-columns: 1fr;
-            }
+        @media (max-width: 768px) {
             .header-content {
-                flex-direction: column;
-                align-items: stretch;
+                justify-content: center;
             }
             .timestamp-container {
-                position: static;
-                transform: none;
                 justify-content: center;
-                margin-top: 10px;
-            }
-            .header-title {
-                font-size: 1.5rem;
             }
             .section {
-                min-height: 220px;
-            }
-        }
-        
-        @media (max-width: 500px) {
-            .header-title {
-                font-size: 1.1rem;
-            }
-            .section-title {
-                font-size: 1rem;
-            }
-            .section {
-                min-height: 120px;
+                margin: 0.5rem;
+                padding: 0.75rem;
             }
         }
     </style>
@@ -155,15 +200,23 @@
 <body>
     <div class="header">
         <div class="header-content">
+            <div class="theme-toggle">
+                <input type="checkbox" id="theme-switch" />
+                <label for="theme-switch" class="switch-label">
+                    <span class="sun"><i class="fas fa-sun"></i></span>
+                    <span class="moon"><i class="fas fa-moon"></i></span>
+                    <span class="slider"></span>
+                </label>
+            </div>
             <h1 class="header-title">VEDAS SERVER MONITORING</h1>
             <div class="timestamp-container">
                 <div class="timestamp-info">
                     <i class="fas fa-clock"></i>
-                    <span id="current-time">2025-06-19 16:56:20</span>
+                    <span id="current-time">2025-06-20 13:21:34</span>
                 </div>
                 <div class="user-info">
                     <i class="fas fa-user"></i>
-                    <span id="current-user">sac</span>
+                    <span id="current-user">{{ current_user if current_user else "sac" }}</span>
                 </div>
             </div>
         </div>
@@ -179,9 +232,9 @@
             <div id="deployment-servers" class="servers-grid"></div>
         </div>
         <div class="section section-stagging">
-            <div class="section-title">Stagging</div>
+            <div class="section-title">Staging</div>
             <div id="staging-servers" class="servers-grid"></div>
-            <div class="section-title">GPU's</div>
+            <div class="section-title gpu-title">GPU's</div>
             <div id="gpu-servers" class="servers-grid"></div>
         </div>
         <div class="section section-nginx">
@@ -196,10 +249,51 @@
         <div id="modal-content" class="modal-content"></div>
     </div>
 
+    <!-- Custom Context Menu -->
+    <div id="custom-context-menu"></div>
+
+    <!-- DU Output Modal -->
+    <div id="du-output-modal" class="modal">
+        <div class="modal-content du-modal-content">
+            <button class="close-btn" id="close-du-modal">
+                <i class="fas fa-times"></i>
+            </button>
+            <h2>Directory Usage</h2>
+            <div id="du-output-content">Loading...</div>
+        </div>
+    </div>
+
     <div id="loading" class="loading-overlay">
         <div class="loading-spinner"></div>
     </div>
 
+    <script>
+        // On page load, set theme from localStorage or default to dark
+        function setTheme(theme) {
+            if (theme === 'light') {
+                document.body.classList.add('light-mode');
+                document.getElementById('theme-switch').checked = true;
+            } else {
+                document.body.classList.remove('light-mode');
+                document.getElementById('theme-switch').checked = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            setTheme(savedTheme);
+
+            document.getElementById('theme-switch').addEventListener('change', function(e) {
+                if (e.target.checked) {
+                    document.body.classList.add('light-mode');
+                    localStorage.setItem('theme', 'light');
+                } else {
+                    document.body.classList.remove('light-mode');
+                    localStorage.setItem('theme', 'dark');
+                }
+            });
+        });
+    </script>
     <script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
 </body>
 

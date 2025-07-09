@@ -29,7 +29,7 @@ body {
     justify-content: space-between;
     align-items: center;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.13);
-    font-weight: 500;
+    font-weight: 900;
     font-size: 1.1rem;
 }
 
@@ -45,22 +45,34 @@ body {
     display: flex;
     align-items: center;
     gap: 1.2rem;
-    z-index: 3;
+    min-width: 0;
+    justify-content: flex-end;
 }
 
-.timestamp-info,
+.timestamp-info {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+    /* Ensures time stays on one line */
+}
+
 .user-info {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    color: var(--text-secondary);
-    font-size: 1rem;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+
+#current-time {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
 }
 
 .server-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 1.5rem;
+    gap: 22px;
     margin-top: 2rem;
 }
 
@@ -151,6 +163,8 @@ body {
     font-weight: 700;
     color: #7be0ff;
     margin-bottom: 2px;
+    width: 100%;
+    text-align: center;
 }
 
 .stat-value.critical,
@@ -241,8 +255,8 @@ body {
     position: relative;
     background: var(--primary-bg);
     margin: 3rem auto;
-    width: 96%;
-    max-width: 1100px;
+    width: 90%;
+    /* max-width: 1100px; */
     border-radius: 18px;
     max-height: 90vh;
     overflow-y: auto;
@@ -975,7 +989,7 @@ body {
 .servers-grid {
     display: flex;
     flex-direction: column;
-    gap: 180px;
+    gap: 22px;
     width: 100%;
 }
 
@@ -988,34 +1002,42 @@ body {
 }
 
 .header-title {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
     margin: 0;
     color: #fff;
     font-size: 2rem;
     font-weight: 700;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     white-space: nowrap;
-    z-index: 2;
-    pointer-events: none;
-    /* So user can interact with right controls */
+    text-align: center;
+    width: 100%;
 }
 
 .header-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     position: relative;
     width: 100%;
     min-height: 64px;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    /* So timestamp is always right */
+    gap: 0;
+    /* Remove gap between columns */
 }
 
-.header-left {
+.header-left,
+.header-center,
+.timestamp-container {
     flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.header-center {
+    justify-content: center;
+}
+
+.theme-toggle {
+    margin-left: 0.5rem;
 }
 
 .timestamp-info,
@@ -1052,8 +1074,175 @@ body {
     }
 }
 
+
+/* @media (max-width: 600px) {
+    .header-content {
+        flex-direction: column;
+        align-items: stretch;
+        min-height: unset;
+    }
+    .header-title {
+        font-size: 1.2rem;
+        margin-bottom: 8px;
+        pointer-events: auto;
+    }
+    .header-left,
+    .timestamp-container {
+        justify-content: center;
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+} */
+
 .header-spacer,
 .timestamp-container {
     flex: 1 1 0;
     min-width: 0;
+}
+
+#custom-context-menu {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    background: #232526;
+    border-radius: 8px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+    min-width: 260px;
+    font-size: 1rem;
+    color: #fff;
+    padding: 0.3rem 0;
+    border: 1px solid #444;
+}
+
+#custom-context-menu .menu-item {
+    padding: 0.9rem 1.5rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+#custom-context-menu .menu-item i {
+    color: #69b5ff;
+}
+
+#custom-context-menu .menu-item:hover {
+    background: #33383a;
+}
+
+#du-output-modal .du-title {
+    color: #fff;
+    margin: 0 0 1.5rem 0;
+    font-size: 1.6rem;
+    font-weight: 600;
+}
+
+#du-output-modal .du-output-content {
+    background: #1a1d21;
+    border-radius: 8px;
+    padding: 1.5rem;
+    font-family: 'Fira Mono', monospace;
+    line-height: 1.5;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+#du-output-modal .du-output-content pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: #e3e3e3;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.87);
+    z-index: 2000;
+    justify-content: center;
+    align-items: flex-start;
+    overflow-y: auto;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.modal.show {
+    display: block;
+    opacity: 1;
+}
+
+.close-btn {
+    position: absolute;
+    right: 1.5rem;
+    top: 1.1rem;
+    /* ... */
+}
+
+
+/* Make storage cards show pointer on hover */
+
+.storage-card {
+    cursor: context-menu !important;
+}
+
+
+/* Loading state for DU output */
+
+#du-output-content.loading {
+    position: relative;
+    min-height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#du-output-content.loading::after {
+    content: "";
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-top-color: #69b5ff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.du-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1em;
+    background: #181c24;
+    color: #f2f2f2;
+    font-size: 1.08rem;
+}
+
+.du-table th,
+.du-table td {
+    padding: 0.45em 1.1em;
+    border-bottom: 1px solid #282d36;
+    text-align: left;
+}
+
+.du-table th {
+    background: #222630;
+}
+
+.du-table tr.du-root-row {
+    background: #313b58;
+    font-weight: bold;
+    color: #ffe082;
+}
+
+.du-table tr.du-biggest-row {
+    background: #2d5c2d;
+    color: #fffa6e;
+}
+
+.du-table tr:hover {
+    background: #242b3c;
 }

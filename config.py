@@ -17,6 +17,12 @@ class Config:
                 "username": "download_user",
                 "password": "Vedas@123",
             },
+            {
+                "name": "2.68",
+                "ip": "192.168.2.68",
+                "username": "sambauser",
+                "password": "samba@123",
+            }
             # {"name": "2.149", "ip": "192.168.2.19", "username": "sc", "password": "s@123"},
             # Add more data servers...
         ],

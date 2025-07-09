@@ -208,13 +208,15 @@ function showServerDetails(serverName) {
     const loading = document.getElementById('loading');
     if (loading) loading.style.display = 'flex';
 
-    function renderStorageCard(drive) {
+    function renderStorageCard(drive, serverName) {
         const validDrive = validateStorageData(drive);
         if (validDrive.free === null && validDrive.size !== null && validDrive.used !== null) {
             validDrive.free = calculateFreeSpace(validDrive.size, validDrive.used);
         }
         return `
-            <div class="storage-card">
+             <div class="storage-card" 
+             data-mount="${validDrive.mountpoint}"
+             data-server="${serverName}">
                 <div class="storage-info">
                     <div class="storage-mount">${validDrive.mountpoint}</div>
                     <div class="storage-filesystem">${validDrive.filesystem}</div>
@@ -345,7 +347,7 @@ function showServerDetails(serverName) {
                         <h3><i class="fas fa-hdd"></i> Storage</h3>
                         ${server.storage && server.storage.length > 0 ? `
                             <div class="storage-grid">
-                                ${server.storage.map(drive => renderStorageCard(drive)).join('')}
+                                ${server.storage.map(drive => renderStorageCard(drive, server.name)).join('')}
                             </div>
                         ` : `<div class="no-data">No storage data available</div>`}
                     </div>
@@ -491,6 +493,156 @@ function closeModal() {
 
 // Make sure it's available globally for inline event handlers
 window.closeModal = closeModal;
+
+
+// ... all your other code remains ...
+
+// --- Custom Context Menu and Modal for 'du' Command ---
+document.addEventListener('DOMContentLoaded', function() {
+    // Create context menu once
+    let contextMenu = document.createElement('div');
+    contextMenu.id = 'custom-context-menu';
+    contextMenu.innerHTML = `<div class="menu-item" id="menu-du">Analyze space (du -xh)</div>`;
+    document.body.appendChild(contextMenu);
+
+    // Create output modal once
+    let duModal = document.createElement('div');
+    duModal.id = 'du-output-modal';
+    duModal.className = 'modal';
+    duModal.innerHTML = `
+        <div class="modal-content du-modal-content">
+            <button class="close-btn" id="close-du-modal"><i class="fas fa-times"></i></button>
+            <h2 style="margin-top:0">Directory Usage</h2>
+            <div id="du-output-content" class="du-output-content">Loading...</div>
+        </div>
+    `;
+    document.body.appendChild(duModal);
+
+   let currentMount = null;
+let currentServer = null;  // Add this line
+
+document.body.addEventListener('contextmenu', function(e) {
+    let card = e.target.closest('.storage-card');
+    if (card) {
+        e.preventDefault();
+        currentMount = card.getAttribute('data-mount');
+        currentServer = card.getAttribute('data-server');  // Add this line
+        contextMenu.style.top = e.pageY + 'px';
+        contextMenu.style.left = e.pageX + 'px';
+        contextMenu.style.display = 'block';
+    } else {
+        contextMenu.style.display = 'none';
+    }
+});
+
+    // Hide menu elsewhere
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#custom-context-menu')) {
+            contextMenu.style.display = 'none';
+        }
+    });
+
+    // Run du and show modal
+document.getElementById('menu-du').onclick = function(e) {
+    contextMenu.style.display = 'none';
+    if (!currentMount || !currentServer) return;  // Check both
+    openDUModal(currentMount, currentServer);  // Pass both
+};
+
+    // Close modal
+    document.getElementById('close-du-modal').onclick = function() {
+    const modal = document.getElementById('du-output-modal');
+    modal.classList.remove('show');
+    setTimeout(() => { modal.style.display = 'none'; }, 300);
+};
+
+    // ESC key closes modal
+    document.addEventListener('keydown', function(e) {
+        if (e.key === "Escape") duModal.style.display = 'none';
+    });
+});
+
+function formatDuOutput(output) {
+    if (!output) return '<div class="no-data">No output</div>';
+    const lines = output.split('\n').filter(Boolean);
+    const parsed = lines.map(line => {
+        const match = line.match(/^(\S+)\s+(.+)$/);
+        if (match) return { size: match[1], path: match[2] };
+        return null;
+    }).filter(Boolean);
+
+    // Find the two biggest dirs
+    const toBytes = s => {
+        const m = s.match(/^([\d.]+)([KMGTP]?)/);
+        if (!m) return 0;
+        const num = parseFloat(m[1]);
+        const mul = { '': 1, K: 1024, M: 1024**2, G: 1024**3, T: 1024**4, P: 1024**5 }[m[2]] || 1;
+        return num * mul;
+    };
+    const sorted = [...parsed].sort((a, b) => toBytes(b.size) - toBytes(a.size));
+    const biggestDirs = sorted.slice(0, 2).map(e => e.path);
+
+    return `<table class="du-table">
+        <thead>
+            <tr><th>Size</th><th>Directory</th></tr>
+        </thead>
+        <tbody>
+            ${parsed.map(entry => {
+                const isRoot = entry.path.trim() === '/';
+                const isBiggest = biggestDirs.includes(entry.path);
+                return `<tr class="${isRoot ? 'du-root-row' : ''} ${isBiggest ? 'du-biggest-row' : ''}">
+                    <td>${entry.size}</td>
+                    <td>${entry.path}</td>
+                </tr>`;
+            }).join('')}
+        </tbody>
+    </table>`;
+}
+
+function openDUModal(mount, serverName) {
+    const modal = document.getElementById('du-output-modal');
+    const outputDiv = document.getElementById('du-output-content');
+    modal.style.display = 'block';
+    setTimeout(() => modal.classList.add('show'), 10);
+    outputDiv.innerHTML = `<span>Running <b>sudo du -xh --max-depth=1 ${mount}</b> on ${serverName}...</span>`;
+    fetch('/api/run_du', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ mount: mount, server: serverName })
+    })
+.then(res => res.json())
+.then(data => {
+    if (data.output)
+        outputDiv.innerHTML = formatDuOutput(data.output);
+    else
+        outputDiv.innerHTML = `<b style="color:red;">${escapeHTML(data.error||'No output')}</b>`;
+});
+}
+
+document.getElementById('close-du-modal').onclick = function() {
+    const modal = document.getElementById('du-output-modal');
+    modal.classList.remove('show');
+    setTimeout(() => { modal.style.display = 'none'; }, 300);
+};
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === "Escape") {
+        const modal = document.getElementById('du-output-modal');
+        modal.classList.remove('show');
+        setTimeout(() => { modal.style.display = 'none'; }, 300);
+    }
+});
+
+
+
+function escapeHTML(str) {
+    return (str || "").replace(/[&<>"']/g, function(ch) {
+        return ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;',
+            '"': '&quot;', "'": '&#39;'
+        })[ch];
+    });
+}
 
 
 function generateServerStats(server) {
