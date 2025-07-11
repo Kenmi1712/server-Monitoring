@@ -591,18 +591,28 @@ async def run_du():
 def alerts():
     alerts = []
     alert_servers = set()
+
     # Get the latest server status (from cache or recalc if expired)
     cached_status = get_cached_server_status()
     if time.time() - cached_status['timestamp'] > Config.CACHE_TIMEOUT:
         get_cached_server_status.cache_clear()
         cached_status = get_cached_server_status()
-    
+
     total_servers = len(cached_status['servers'])
 
     for server in cached_status['servers']:
-        if server['status'] != 'online':
-            continue
         has_alert = False
+
+        # Offline server alert
+        if server['status'] != 'online':
+            alerts.append({
+                'server': server['name'],
+                'type': 'Offline',
+                'message': f"Server '{server['name']}' is offline"
+            })
+            alert_servers.add(server['name'])
+            continue  # Skip further checks for offline server
+
         # CPU usage alert
         if server.get('cpu') is not None and server['cpu'] > 75:
             alerts.append({
@@ -611,6 +621,7 @@ def alerts():
                 'message': f"CPU usage is high ({server['cpu']}%), server might be full/overloaded"
             })
             has_alert = True
+
         # Memory usage alert
         mem = server.get('memory')
         if mem and mem.get('usage_percent', 0) > 75:
@@ -620,6 +631,7 @@ def alerts():
                 'message': f"Memory usage is high ({mem['usage_percent']}%), server might be running out of RAM"
             })
             has_alert = True
+
         # Root storage alert
         for storage in server.get('storage', []):
             if storage['mountpoint'] in ('/', '/root') and storage.get('percent', 0) > 75:
@@ -630,6 +642,7 @@ def alerts():
                 })
                 has_alert = True
                 break  # Only alert for the root mountpoint once
+
         if has_alert:
             alert_servers.add(server['name'])
 

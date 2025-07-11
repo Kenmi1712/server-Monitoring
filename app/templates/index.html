@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Server Monitor</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Server Monitor</title>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <link rel="stylesheet" href="/static/css/alert-notifications.css">
+        <script src="/static/js/alert-notifications.js"></script>
+        <style>
         /* Responsive Grid for servers */
         
         .servers-grid {
@@ -194,80 +195,102 @@
                 padding: 0.75rem;
             }
         }
-    </style>
-</head>
-
-<body>
-    <div class="header">
-        <div class="header-content">
-            <div class="theme-toggle">
-                <input type="checkbox" id="theme-switch" />
-                <label for="theme-switch" class="switch-label">
-                    <span class="sun"><i class="fas fa-sun"></i></span>
-                    <span class="moon"><i class="fas fa-moon"></i></span>
-                    <span class="slider"></span>
-                </label>
-            </div>
-            <h1 class="header-title">VEDAS SERVER MONITORING</h1>
-            <div class="timestamp-container">
-                <div class="timestamp-info">
-                    <i class="fas fa-clock"></i>
-                    <span id="current-time">2025-06-20 13:21:34</span>
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <div class="header-content">
+                <div class="alert-notification-wrapper">
+                    <button id="alertNotifyBtn" class="alert-notify-btn">
+                        <i class="fas fa-bell"></i>
+                        <span id="alertNotifyCount" class="alert-notify-count">0</span>
+                    </button>
                 </div>
-                <div class="user-info">
-                    <i class="fas fa-user"></i>
-                    <span id="current-user">{{ current_user if current_user else "sac" }}</span>
+                <div class="theme-toggle">
+                    <input type="checkbox" id="theme-switch">
+                    <label for="theme-switch" class="switch-label">
+                        <span class="sun">
+                            <i class="fas fa-sun"></i>
+                        </span>
+                        <span class="moon">
+                            <i class="fas fa-moon"></i>
+                        </span>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <h1 class="header-title">VEDAS SERVER MONITORING</h1>
+                <div class="timestamp-container">
+                    <div class="timestamp-info">
+                        <i class="fas fa-clock"></i>
+                        <span id="current-time">2025-06-20 13:21:34</span>
+                    </div>
+                    <div class="user-info">
+                        <i class="fas fa-user"></i>
+                        <span id="current-user">{{ current_user if current_user else "sac" }}</span>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-
-    <div class="dashboard-container">
-        <div class="section section-data">
-            <div class="section-title">Data</div>
-            <div id="data-servers" class="servers-grid"></div>
+        <div class="dashboard-container">
+            <div class="section section-data">
+                <div class="section-title">Data</div>
+                <div id="data-servers" class="servers-grid"></div>
+            </div>
+            <div class="section section-deployment">
+                <div class="section-title">Deployment</div>
+                <div id="deployment-servers" class="servers-grid"></div>
+            </div>
+            <div class="section section-stagging">
+                <div class="section-title">Staging</div>
+                <div id="staging-servers" class="servers-grid"></div>
+                <div class="section-title gpu-title">GPU's</div>
+                <div id="gpu-servers" class="servers-grid"></div>
+            </div>
+            <div class="section section-nginx">
+                <div class="section-title">Nginx</div>
+                <div id="nginx-servers" class="servers-grid"></div>
+                <div class="section-title">Development</div>
+                <div id="development-servers" class="servers-grid"></div>
+            </div>
         </div>
-        <div class="section section-deployment">
-            <div class="section-title">Deployment</div>
-            <div id="deployment-servers" class="servers-grid"></div>
+        <div id="server-details-modal" class="modal">
+            <div id="modal-content" class="modal-content"></div>
         </div>
-        <div class="section section-stagging">
-            <div class="section-title">Staging</div>
-            <div id="staging-servers" class="servers-grid"></div>
-            <div class="section-title gpu-title">GPU's</div>
-            <div id="gpu-servers" class="servers-grid"></div>
+        <!-- Custom Context Menu -->
+        <div id="custom-context-menu"></div>
+        <!-- DU Output Modal -->
+        <div id="du-output-modal" class="modal">
+            <div class="modal-content du-modal-content">
+                <button class="close-btn" id="close-du-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h2>Directory Usage</h2>
+                <div id="du-output-content">Loading...</div>
+            </div>
         </div>
-        <div class="section section-nginx">
-            <div class="section-title">Nginx</div>
-            <div id="nginx-servers" class="servers-grid"></div>
-            <div class="section-title">Development</div>
-            <div id="development-servers" class="servers-grid"></div>
+        <div id="alertNotifyModal" class="alert-notify-modal">
+            <div class="alert-notify-content">
+                <div class="alert-notify-header">
+                    <h3>System Alerts</h3>
+                    <button class="alert-notify-close">&times;</button>
+                </div>
+                <div class="alert-notify-stats">
+                    <span>
+                        Total Servers:
+                        <strong id="totalServersCount">0</strong>
+                    </span>
+                    <span>
+                        Servers with Alerts:
+                        <strong id="alertServersCount">0</strong>
+                    </span>
+                </div>
+                <div id="alertNotifyList" class="alert-notify-list"></div>
+            </div>
         </div>
-    </div>
-
-    <div id="server-details-modal" class="modal">
-        <div id="modal-content" class="modal-content"></div>
-    </div>
-
-    <!-- Custom Context Menu -->
-    <div id="custom-context-menu"></div>
-
-    <!-- DU Output Modal -->
-    <div id="du-output-modal" class="modal">
-        <div class="modal-content du-modal-content">
-            <button class="close-btn" id="close-du-modal">
-                <i class="fas fa-times"></i>
-            </button>
-            <h2>Directory Usage</h2>
-            <div id="du-output-content">Loading...</div>
+        <div id="loading" class="loading-overlay">
+            <div class="loading-spinner"></div>
         </div>
-    </div>
-
-    <div id="loading" class="loading-overlay">
-        <div class="loading-spinner"></div>
-    </div>
-
-    <script>
+        <script>
         // On page load, set theme from localStorage or default to dark
         function setTheme(theme) {
             if (theme === 'light') {
@@ -293,8 +316,7 @@
                 }
             });
         });
-    </script>
-    <script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
-</body>
-
+        </script>
+        <script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
+    </body>
 </html>
