@@ -936,4 +936,167 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     updateServerStatus();
 });
+// Utility functions
+function formatTimestamp() {
+    const now = new Date();
+    return now.toISOString().slice(0, 19).replace('T', ' ');
+}
+
+function getDangerLevel(alert) {
+    const thresholds = {
+        CPU: { high: 90, medium: 75 },
+        Memory: { high: 90, medium: 75 },
+        Storage: { high: 90, medium: 75 }
+    };
+
+    if (alert.type === 'Offline') return 'high';
+    
+    const value = parseFloat(alert.message.match(/\d+(\.\d+)?/)[0]);
+    const threshold = thresholds[alert.type];
+    
+    if (threshold) {
+        if (value >= threshold.high) return 'high';
+        if (value >= threshold.medium) return 'medium';
+        return 'low';
+    }
+    
+    return 'medium';
+}
+
+// Alert handling
+function updateAlerts(data) {
+    // Update counts
+    document.getElementById('total-servers').textContent = data.total_servers;
+    document.getElementById('alert-servers').textContent = data.alert_servers;
+    document.getElementById('alerts-count').textContent = data.alerts.length;
+
+    // Update alerts list
+    const alertsContainer = document.getElementById('alerts-container');
+    alertsContainer.innerHTML = '';
+
+    data.alerts.forEach(alert => {
+        const dangerLevel = getDangerLevel(alert);
+        const alertCard = document.createElement('div');
+        alertCard.className = `alert-card danger-${dangerLevel}`;
+        alertCard.innerHTML = `
+            <div class="alert-server">${alert.server}</div>
+            <div class="alert-type">${alert.type}</div>
+            <div class="alert-message">${alert.message}</div>
+            <div class="alert-timestamp">${formatTimestamp()}</div>
+        `;
+
+        alertCard.addEventListener('click', () => showAlertDetail(alert));
+        alertsContainer.appendChild(alertCard);
+    });
+}
+
+function showAlertDetail(alert) {
+    const modal = document.getElementById('alert-detail-modal');
+    if (!modal) {
+        // Create alert detail modal if it doesn't exist
+        const detailModal = document.createElement('div');
+        detailModal.id = 'alert-detail-modal';
+        detailModal.className = 'modal alert-detail-modal';
+        document.body.appendChild(detailModal);
+    }
+
+    const dangerLevel = getDangerLevel(alert);
+    modal.innerHTML = `
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="alert-detail">
+                <div class="alert-detail-header">
+                    <span class="alert-detail-type danger-${dangerLevel}">${alert.type}</span>
+                    <span class="alert-detail-server">${alert.server}</span>
+                </div>
+                <div class="alert-detail-info">
+                    <div class="detail-item">
+                        <span class="detail-label">Status</span>
+                        <span class="detail-value">${alert.type}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Message</span>
+                        <span class="detail-value">${alert.message}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Last Updated</span>
+                        <span class="detail-value">${formatTimestamp()}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    modal.style.display = 'block';
+    setupModalClose(modal);
+}
+
+function setupModalClose(modal) {
+    const closeBtn = modal.querySelector('.close-modal');
+    closeBtn.onclick = () => modal.style.display = 'none';
+}
+
+// Initialize
+function initializeMonitoring() {
+    // Update current time
+    const timeElement = document.getElementById('current-time');
+    if (timeElement) {
+        setInterval(() => {
+            timeElement.textContent = formatTimestamp();
+        }, 1000);
+    }
+
+    // Setup alerts button
+    const alertsBtn = document.getElementById('alertsBtn');
+    const alertsModal = document.getElementById('alerts-modal');
+    
+    alertsBtn.addEventListener('click', () => {
+        alertsModal.style.display = 'block';
+    });
+
+    // Setup modal close handlers
+    document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', () => {
+            btn.closest('.modal').style.display = 'none';
+        });
+    });
+
+    // Close modal with Escape key
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+            });
+        }
+    });
+
+    // Close modal when clicking outside
+    window.addEventListener('click', (event) => {
+        if (event.target.classList.contains('modal')) {
+            event.target.style.display = 'none';
+        }
+    });
+
+    // Initial fetch and setup interval
+    fetchAlerts();
+    setInterval(fetchAlerts, 30000);
+}
+
+function fetchAlerts() {
+    fetch('/api/alerts')
+        .then(response => response.json())
+        .then(data => {
+            updateAlerts(data);
+        })
+        .catch(error => {
+            console.error('Error fetching alerts:', error);
+        });
+}
+
+// Start when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeMonitoring);
+} else {
+    initializeMonitoring();
+}
 // console.log(JSON.stringify(yourStatusObject, null, 2));
